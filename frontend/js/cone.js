@@ -14,6 +14,7 @@ const nombres = document.getElementById('nombres');
 const apellidos = document.getElementById('apellidos');
 const correo = document.getElementById('correo');
 const telefono = document.getElementById('telefono');
+const fechaNacimiento = document.getElementById('fechaNacimiento');
 const direccion = document.getElementById('direccion');
 const btnCancelar = document.getElementById('btnCancelar');
 const tablaClientes = document.getElementById('tablaClientes');
@@ -92,7 +93,17 @@ function renderizarTabla(clientes) {
     }
 
     mensajeVacio.classList.add('hidden');
-    tablaClientes.innerHTML = clientes.map(cliente => `
+    tablaClientes.innerHTML = clientes.map(cliente => {
+        // Formatear fechas
+        const fechaNac = cliente.fechA_NACIMIENTO ? new Date(cliente.fechA_NACIMIENTO).toLocaleDateString('es-EC') : '-';
+        const fechaReg = cliente.f_REGISTRO ? new Date(cliente.f_REGISTRO).toLocaleDateString('es-EC', { 
+            year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' 
+        }) : '-';
+        const estadoBadge = cliente.estado 
+            ? '<span class="px-2 py-1 text-xs font-medium bg-green-100 text-green-800 rounded-full">Activo</span>'
+            : '<span class="px-2 py-1 text-xs font-medium bg-red-100 text-red-800 rounded-full">Inactivo</span>';
+        
+        return `
         <tr class="hover:bg-gray-50">
             <td class="px-4 py-3 text-sm text-gray-800">${cliente.iD_CLIENTE}</td>
             <td class="px-4 py-3 text-sm text-gray-800">${cliente.tipO_DOCUMENTO}</td>
@@ -101,16 +112,19 @@ function renderizarTabla(clientes) {
             <td class="px-4 py-3 text-sm text-gray-800">${cliente.apellidos}</td>
             <td class="px-4 py-3 text-sm text-gray-800">${cliente.correo}</td>
             <td class="px-4 py-3 text-sm text-gray-800">${cliente.telf}</td>
+            <td class="px-4 py-3 text-sm text-gray-800">${fechaNac}</td>
+            <td class="px-4 py-3 text-sm text-gray-800">${fechaReg}</td>
+            <td class="px-4 py-3 text-center">${estadoBadge}</td>
             <td class="px-4 py-3 text-center">
                 <button onclick="editarCliente(${cliente.iD_CLIENTE})" class="px-3 py-1 text-sm bg-gray-200 text-gray-800 rounded hover:bg-gray-300 transition-colors mr-1">
                     Editar
                 </button>
-                <button onclick="abrirModalEliminar(${cliente.iD_CLIENTE})" class="px-3 py-1 text-sm bg-red-100 text-red-700 rounded hover:bg-red-200 transition-colors">
-                    Eliminar
+                <button onclick="abrirModalEliminar(${cliente.iD_CLIENTE})" class="px-3 py-1 text-sm bg-orange-100 text-orange-700 rounded hover:bg-orange-200 transition-colors">
+                    Inactivar
                 </button>
             </td>
         </tr>
-    `).join('');
+    `}).join('');
 }
 
 // Guardar cliente (crear o actualizar)
@@ -124,7 +138,9 @@ async function guardarCliente(e) {
         apellidos: apellidos.value,
         correo: correo.value,
         telf: telefono.value,
-        direccioN_DOMICILIO: direccion.value || null
+        fechA_NACIMIENTO: fechaNacimiento.value,
+        direccioN_DOMICILIO: direccion.value || null,
+        estado: true
     };
 
     try {
@@ -170,6 +186,7 @@ async function editarCliente(id) {
         apellidos.value = cliente.apellidos;
         correo.value = cliente.correo;
         telefono.value = cliente.telf;
+        fechaNacimiento.value = cliente.fechA_NACIMIENTO || '';
         direccion.value = cliente.direccioN_DOMICILIO || '';
 
         formTitle.textContent = 'Editar Cliente';
@@ -213,11 +230,11 @@ async function confirmarEliminar() {
         await fetch(`${API_URL}/${clienteIdEliminar}`, {
             method: 'DELETE'
         });
-        mostrarToast('Cliente eliminado correctamente', 'success');
+        mostrarToast('Cliente inactivado correctamente', 'success');
         cerrarModal();
         cargarClientes();
     } catch (error) {
-        mostrarToast('Error al eliminar cliente', 'error');
+        mostrarToast('Error al inactivar cliente', 'error');
         console.error(error);
     }
 }

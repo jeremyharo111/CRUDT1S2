@@ -17,11 +17,11 @@ namespace backend.Controllers
             _context = context;
         }
 
-        // GET: api/Clientes
+        // GET: api/Clientes - Solo devuelve clientes activos
         [HttpGet]
         public async Task<ActionResult<IEnumerable<csClientes>>> GetClientes()
         {
-            return await _context.Clientes.ToListAsync();
+            return await _context.Clientes.Where(c => c.ESTADO == true).ToListAsync();
         }
 
         // GET: api/Clientes/5
@@ -69,7 +69,7 @@ namespace backend.Controllers
             return NoContent();
         }
 
-        // DELETE: api/Clientes/5
+        // DELETE: api/Clientes/5 - Soft delete (cambia estado a inactivo)
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteCliente(int id)
         {
@@ -78,7 +78,9 @@ namespace backend.Controllers
             if (cliente == null)
                 return NotFound();
 
-            _context.Clientes.Remove(cliente);
+            // Soft delete: cambiar estado a inactivo en lugar de eliminar
+            cliente.ESTADO = false;
+            _context.Entry(cliente).State = EntityState.Modified;
             await _context.SaveChangesAsync();
 
             return NoContent();
